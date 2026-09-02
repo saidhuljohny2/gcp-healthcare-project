@@ -6,10 +6,10 @@ spark = SparkSession.builder \
                     .getOrCreate()
 
 # configure variables
-BUCKET_NAME = "healthcare-bucket-22032025"
+BUCKET_NAME = "healthcare-18082026"
 CPT_BUCKET_PATH = f"gs://{BUCKET_NAME}/landing/cptcodes/*.csv"
-BQ_TABLE = "avd-databricks-demo.bronze_dataset.cpt_codes"
-TEMP_GCS_BUCKET = f"{BUCKET_NAME}/temp/"
+BQ_TABLE = "project-bd10f83d-812d-48fb-93c.bronze_dataset.cpt_codes"
+TEMP_GCS_BUCKET = BUCKET_NAME
 
 # read from cpt
 cptcodes_df = spark.read.csv(CPT_BUCKET_PATH, header=True)

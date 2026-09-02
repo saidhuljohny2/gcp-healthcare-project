@@ -1,33 +1,52 @@
 from pyspark.sql import SparkSession
-from pyspark.sql.functions import input_file_name, when
 
 # Create Spark session
-spark = SparkSession.builder \
-                    .appName("Healthcare Claims Ingestion") \
-                    .getOrCreate()
+spark = (
+    SparkSession.builder
+    .appName("Claims Ingestion")
+    .getOrCreate()
+)
 
-# configure variables
-BUCKET_NAME = "healthcare-bucket-22032025"
-CLAIMS_BUCKET_PATH = f"gs://{BUCKET_NAME}/landing/claims/*.csv"
-BQ_TABLE = "avd-databricks-demo.bronze_dataset.claims"
+# GCS configuration
+BUCKET_NAME = "healthcare-18082026"
+INPUT_PATH = f"gs://{BUCKET_NAME}/landing/claims/*.csv"
+# BigQuery target
+BQ_TABLE = "project-bd10f83d-812d-48fb-93c.bronze_dataset.claims"
+
+# Temporary GCS bucket
 TEMP_GCS_BUCKET = f"{BUCKET_NAME}/temp/"
 
-# read from claims source
-claims_df = spark.read.csv(CLAIMS_BUCKET_PATH, header=True)
+# Read CSV
+claims_df = (
+    spark.read
+    .option("header", "true")
+    .option("inferSchema", "true")
+    .csv(INPUT_PATH)
+)
 
-# adding hospital source for future reference
-claims_df = (claims_df
-                .withColumn("datasource", 
-                              when(input_file_name().contains("hospital2"), "hosb")
-                             .when(input_file_name().contains("hospital1"), "hosa").otherwise("None")))
 
-# dropping dupplicates if any
-claims_df = claims_df.dropDuplicates()
+# Show columns
+print("Original columns:")
+print(claims_df.columns)
 
-# write to bigquery
-(claims_df.write
-            .format("bigquery")
-            .option("table", BQ_TABLE)
-            .option("temporaryGcsBucket", TEMP_GCS_BUCKET)
-            .mode("overwrite")
-            .save())
+
+# Check schema
+print("Final schema:")
+claims_df.printSchema()
+
+# Show sample data
+claims_df.show(10, truncate=False)
+
+# Write to BigQuery
+(
+    claims_df.write
+    .format("bigquery")
+    .option("table", BQ_TABLE)
+    .option("temporaryGcsBucket", TEMP_GCS_BUCKET)
+    .mode("overwrite")
+    .save()
+)
+
+print("Claims data successfully loaded into BigQuery.")
+
+spark.stop()

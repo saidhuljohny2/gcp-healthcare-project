@@ -1,7 +1,7 @@
 -- IN THIS WE WE WILL IMPLEMENTING BOTH SCD2 AND CDM LOGIC FOR THE SILVER TABLES
 
 -- 1. Create table departments by Merge Data from Hospital A & B  
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.departments` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.departments` (
     Dept_Id STRING,
     SRC_Dept_Id STRING,
     Name STRING,
@@ -11,10 +11,10 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.departments` (
 
 
 -- 2. Truncate Silver Table Before Inserting 
-TRUNCATE TABLE `avd-databricks-demo.silver_dataset.departments`;
+TRUNCATE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.departments`;
 
 -- 3. full load by Inserting merged Data 
-INSERT INTO `avd-databricks-demo.silver_dataset.departments`
+INSERT INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.departments`
 SELECT DISTINCT 
     CONCAT(deptid, '-', datasource) AS Dept_Id,
     deptid AS SRC_Dept_Id,
@@ -25,15 +25,15 @@ SELECT DISTINCT
         ELSE FALSE 
     END AS is_quarantined
 FROM (
-    SELECT DISTINCT *, 'hosa' AS datasource FROM `avd-databricks-demo.bronze_dataset.departments_ha`
+    SELECT DISTINCT *, 'hosa' AS datasource FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.departments_ha`
     UNION ALL
-    SELECT DISTINCT *, 'hosb' AS datasource FROM `avd-databricks-demo.bronze_dataset.departments_hb`
+    SELECT DISTINCT *, 'hosb' AS datasource FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.departments_hb`
 );
 
 -------------------------------------------------------------------------------------------------------
 
 -- 1. Create table providers by Merge Data from Hospital A & B  
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.providers` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.providers` (
     ProviderID STRING,
     FirstName STRING,
     LastName STRING,
@@ -45,10 +45,10 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.providers` (
 );
 
 -- 2. Truncate Silver Table Before Inserting 
-TRUNCATE TABLE `avd-databricks-demo.silver_dataset.providers`;
+TRUNCATE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.providers`;
 
 -- 3. full load by Inserting merged Data 
-INSERT INTO `avd-databricks-demo.silver_dataset.providers`
+INSERT INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.providers`
 SELECT DISTINCT 
     ProviderID,
     FirstName,
@@ -62,15 +62,15 @@ SELECT DISTINCT
         ELSE FALSE 
     END AS is_quarantined
 FROM (
-    SELECT DISTINCT *, 'hosa' AS datasource FROM `avd-databricks-demo.bronze_dataset.providers_ha`
+    SELECT DISTINCT *, 'hosa' AS datasource FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.providers_ha`
     UNION ALL
-    SELECT DISTINCT *, 'hosb' AS datasource FROM `avd-databricks-demo.bronze_dataset.providers_hb`
+    SELECT DISTINCT *, 'hosb' AS datasource FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.providers_hb`
 );
 
 -------------------------------------------------------------------------------------------------------
 
 -- 1. Create patients Table in BigQuery
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.patients` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.patients` (
     Patient_Key STRING,
     SRC_PatientID STRING,
     FirstName STRING,
@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.patients` (
 );
 
 --Create a quality_checks temp table
-CREATE OR REPLACE TABLE `avd-databricks-demo.silver_dataset.quality_checks` AS
+CREATE OR REPLACE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks` AS
 SELECT DISTINCT 
     CONCAT(SRC_PatientID, '-', datasource) AS Patient_Key,
     SRC_PatientID,
@@ -121,7 +121,7 @@ FROM (
         Address,
         ModifiedDate,
         'hosa' AS datasource
-    FROM `avd-databricks-demo.bronze_dataset.patients_ha`
+    FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.patients_ha`
     
     UNION ALL
 
@@ -137,12 +137,12 @@ FROM (
         Address,
         ModifiedDate,
         'hosb' AS datasource
-    FROM `avd-databricks-demo.bronze_dataset.patients_hb`
+    FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.patients_hb`
 );
 
 -- 3. Apply SCD Type 2 Logic with MERGE
-MERGE INTO `avd-databricks-demo.silver_dataset.patients` AS target
-USING `avd-databricks-demo.silver_dataset.quality_checks` AS source
+MERGE INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.patients` AS target
+USING `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks` AS source
 ON target.Patient_Key = source.Patient_Key
 AND target.is_current = TRUE 
 
@@ -205,12 +205,12 @@ VALUES (
 );
 
 -- DROP quality_check table
-DROP TABLE IF EXISTS `avd-databricks-demo.silver_dataset.quality_checks`;
+DROP TABLE IF EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks`;
 
 -------------------------------------------------------------------------------------------------------
 
 -- 1. Create transactions Table in BigQuery
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.transactions` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.transactions` (
     Transaction_Key STRING,
     SRC_TransactionID STRING,
     EncounterID STRING,
@@ -241,7 +241,7 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.transactions` (
 );
 
 -- 2. Create a quality_checks temp table
-CREATE OR REPLACE TABLE `avd-databricks-demo.silver_dataset.quality_checks` AS
+CREATE OR REPLACE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks` AS
 SELECT DISTINCT 
     CONCAT(TransactionID, '-', datasource) AS Transaction_Key,
     TransactionID AS SRC_TransactionID,
@@ -271,14 +271,14 @@ SELECT DISTINCT
         ELSE FALSE
     END AS is_quarantined
 FROM (
-    SELECT DISTINCT *, 'hosa' AS datasource FROM `avd-databricks-demo.bronze_dataset.transactions_ha`
+    SELECT DISTINCT *, 'hosa' AS datasource FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.transactions_ha`
     UNION ALL
-    SELECT DISTINCT *, 'hosb' AS datasource FROM `avd-databricks-demo.bronze_dataset.transactions_hb`
+    SELECT DISTINCT *, 'hosb' AS datasource FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.transactions_hb`
 );
 
 -- 3. Apply SCD Type 2 Logic with MERGE
-MERGE INTO `avd-databricks-demo.silver_dataset.transactions` AS target
-USING `avd-databricks-demo.silver_dataset.quality_checks` AS source
+MERGE INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.transactions` AS target
+USING `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks` AS source
 ON target.Transaction_Key = source.Transaction_Key
 AND target.is_current = TRUE 
 
@@ -374,12 +374,12 @@ VALUES (
 );
 
 -- 4. DROP quality_check table
-DROP TABLE IF EXISTS `avd-databricks-demo.silver_dataset.quality_checks`;
+DROP TABLE IF EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks`;
 
 -------------------------------------------------------------------------------------------------------
 
 -- 1. Create the encounters Table in BigQuery
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.encounters` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.encounters` (
     Encounter_Key STRING,
     SRC_EncounterID STRING,
     PatientID STRING,
@@ -397,7 +397,7 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.encounters` (
 );
 
 -- 2. Create a quality_checks temp table for encounters
-CREATE OR REPLACE TABLE `avd-databricks-demo.silver_dataset.quality_checks_encounters` AS
+CREATE OR REPLACE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_encounters` AS
 SELECT DISTINCT 
     CONCAT(SRC_EncounterID, '-', datasource) AS Encounter_Key,
     SRC_EncounterID,
@@ -424,7 +424,7 @@ FROM (
         ProcedureCode,
         ModifiedDate,
         'hosa' AS datasource
-    FROM `avd-databricks-demo.bronze_dataset.encounters_ha`
+    FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.encounters_ha`
     
     UNION ALL
 
@@ -438,12 +438,12 @@ FROM (
         ProcedureCode,
         ModifiedDate,
         'hosb' AS datasource
-    FROM `avd-databricks-demo.bronze_dataset.encounters_hb`
+    FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.encounters_hb`
 );
 
 -- 3. Apply SCD Type 2 Logic with MERGE
-MERGE INTO `avd-databricks-demo.silver_dataset.encounters` AS target
-USING `avd-databricks-demo.silver_dataset.quality_checks_encounters` AS source
+MERGE INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.encounters` AS target
+USING `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_encounters` AS source
 ON target.Encounter_Key = source.Encounter_Key
 AND target.is_current = TRUE 
 
@@ -500,12 +500,12 @@ VALUES (
 );
 
 -- 4. DROP quality_check table
-DROP TABLE IF EXISTS `avd-databricks-demo.silver_dataset.quality_checks_encounters`;
+DROP TABLE IF EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_encounters`;
 
 -------------------------------------------------------------------------------------------------------
 
 -- 1. Create the Claims Table in BigQuery
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.claims` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.claims` (
     Claim_Key STRING,
     SRC_ClaimID STRING,
     TransactionID STRING,
@@ -533,7 +533,7 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.claims` (
 );
 
 -- 2. Create a quality_checks temp table for claims
-CREATE OR REPLACE TABLE `avd-databricks-demo.silver_dataset.quality_checks_claims` AS
+CREATE OR REPLACE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_claims` AS
 SELECT 
     CONCAT(SRC_ClaimID, '-', datasource) AS Claim_Key,
     SRC_ClaimID,
@@ -580,12 +580,12 @@ FROM (
         InsertDate,
         ModifiedDate,
         'hosa' AS datasource
-    FROM `avd-databricks-demo.bronze_dataset.claims`
+    FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.claims`
 );
 
 -- 3. Apply SCD Type 2 Logic with MERGE
-MERGE INTO `avd-databricks-demo.silver_dataset.claims` AS target
-USING `avd-databricks-demo.silver_dataset.quality_checks_claims` AS source
+MERGE INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.claims` AS target
+USING `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_claims` AS source
 ON target.Claim_Key = source.Claim_Key
 AND target.is_current = TRUE 
 
@@ -671,12 +671,12 @@ VALUES (
 );
 
 -- 4. DROP quality_check table
-DROP TABLE IF EXISTS `avd-databricks-demo.silver_dataset.quality_checks_claims`;
+DROP TABLE IF EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_claims`;
 
 -------------------------------------------------------------------------------------------------------
 
 -- 1. Create the CP Codes Silver Table in BigQuery
-CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.cpt_codes` (
+CREATE TABLE IF NOT EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.cpt_codes` (
     CP_Code_Key STRING,
     procedure_code_category STRING,
     cpt_codes STRING,
@@ -690,7 +690,7 @@ CREATE TABLE IF NOT EXISTS `avd-databricks-demo.silver_dataset.cpt_codes` (
 );
 
 -- 2. Create a quality_checks temp table for CP Codes
-CREATE OR REPLACE TABLE `avd-databricks-demo.silver_dataset.quality_checks_cpt_codes` AS
+CREATE OR REPLACE TABLE `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_cpt_codes` AS
 SELECT 
     CONCAT(cpt_codes, '-', datasource) AS CP_Code_Key,
     procedure_code_category,
@@ -710,12 +710,12 @@ FROM (
         procedure_code_descriptions,
         code_status,
         'hosa' AS datasource
-    FROM `avd-databricks-demo.bronze_dataset.cpt_codes`
+    FROM `project-bd10f83d-812d-48fb-93c.bronze_dataset.cpt_codes`
 );
 
 -- 3. Apply SCD Type 2 Logic with MERGE
-MERGE INTO `avd-databricks-demo.silver_dataset.cpt_codes` AS target
-USING `avd-databricks-demo.silver_dataset.quality_checks_cpt_codes` AS source
+MERGE INTO `project-bd10f83d-812d-48fb-93c.silver_dataset.cpt_codes` AS target
+USING `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_cpt_codes` AS source
 ON target.CP_Code_Key = source.CP_Code_Key
 AND target.is_current = TRUE 
 
@@ -760,5 +760,5 @@ VALUES (
 );
 
 -- 4. DROP quality_check table
-DROP TABLE IF EXISTS `avd-databricks-demo.silver_dataset.quality_checks_cpt_codes`;
+DROP TABLE IF EXISTS `project-bd10f83d-812d-48fb-93c.silver_dataset.quality_checks_cpt_codes`;
  
